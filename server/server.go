@@ -5,6 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/manishmdrdev/blog/database"
+	"github.com/manishmdrdev/blog/router"
 )
 
 func init() {
@@ -27,11 +28,7 @@ func main() {
 	app := fiber.New()
 
 	// ルートの作成(create the route)
-	app.Get("/", func(c fiber.Ctx) error {
-		// JSONでメッセージを返す(return a message a JSON)
-		return c.JSON(fiber.Map{
-			"message": "Welcome to Blog Application"})
-	})
+	router.SetupRoutes(app)
 
 	// ポート8000でサーバーを起動する(start the server on port 8000)
 	if err := app.Listen(":8000"); err != nil {
