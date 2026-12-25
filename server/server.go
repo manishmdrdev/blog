@@ -4,11 +4,15 @@ import (
 	"log"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/joho/godotenv"
 	"github.com/manishmdrdev/blog/database"
 	"github.com/manishmdrdev/blog/router"
 )
 
 func init() {
+	if err := godotenv.Load(".env"); err != nil {
+		log.Fatalf(".envファイルの読み込みエラー: %v", err)
+	}
 	// データベースに接続する(connect to the database)
 	database.ConnectDB()
 }
