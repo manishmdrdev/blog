@@ -2,6 +2,8 @@ package controller
 
 import (
 	"github.com/gofiber/fiber/v3"
+	"github.com/manishmdrdev/blog/database"
+	"github.com/manishmdrdev/blog/model"
 )
 
 // Blog list
@@ -10,6 +12,15 @@ func BlogList(c fiber.Ctx) error {
 		"statusText": "ok",
 		"msg":        "Blog List",
 	}
+
+	db := database.DBConn
+
+	var records []model.Blog
+
+	db.Find(&records)
+
+	context["blog_records"] = records
+
 	c.Status(200)
 	return c.JSON(context)
 }
