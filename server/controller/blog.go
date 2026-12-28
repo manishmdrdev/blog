@@ -67,12 +67,44 @@ func BlogCreate(c fiber.Ctx) error {
 }
 
 // update a blog
-func BlotUpdate(c fiber.Ctx) error {
+func BlogUpdate(c fiber.Ctx) error {
 	// レスポンス用のデータを作成する(create the response data)
 	context := fiber.Map{
 		"statusText": "ok",
 		"msg":        "update blog",
 	}
+	// URLからIDを取得する(get the ID from the URL)
+	// 例(example) :  http://localhost/8000/2
+	id := c.Params("id")
+
+	// 検索結果を入れる変数を宣言する(declare a variable to hold the result)
+	var record model.Blog
+
+	// IDに一致するデータを検索する(find the record that matches the ID)
+	database.DBConn.First(&record, id)
+
+	// データがない場合は、ログが出力して終了する(if no data, log it and return)
+	if record.Id == 0 {
+		log.Println("データが存在しない")
+		context["statusText"] = "ID:" + id + "は存在しないです。"
+		context["msg"] = "データが存在しない。"
+		c.Status(400)
+		return c.JSON(context)
+	}
+
+	if err := c.Bind().Body(&record); err != nil {
+		log.Println("リクエストの解析エラー")
+	}
+
+	result := database.DBConn.Save(record)
+
+	if result.Error != nil {
+		log.Println("データの更新中にエラーが発生しました。")
+	}
+
+	context["msg"] = "データが更新しました。"
+	context["data"] = record
+
 	c.Status(200)
 	return c.JSON(context)
 }
