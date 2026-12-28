@@ -11,6 +11,9 @@ func SetupRoutes(app *fiber.App) {
 	// 一覧取得(list all blogs)
 	app.Get("/", controller.BlogList)
 
+	// 指定したIDの記事を取得する (get the blog with the given ID)
+	app.Get("/:id", controller.GetBlogById)
+
 	// 新規追加(add a new blog)
 	app.Post("/", controller.BlogCreate)
 
@@ -18,6 +21,6 @@ func SetupRoutes(app *fiber.App) {
 	app.Put("/:id", controller.BlogUpdate)
 
 	// 指定したIDの記事を削除(delete the blog with the given ID)
-	app.Delete("/", controller.BlogDelete)
+	app.Delete("/:id", controller.BlogDelete)
 
 }

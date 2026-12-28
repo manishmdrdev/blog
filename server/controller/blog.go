@@ -32,6 +32,32 @@ func BlogList(c fiber.Ctx) error {
 	return c.JSON(context)
 }
 
+func GetBlogById(c fiber.Ctx) error {
+	// レスポンス用のデータを作成する (create the response data)
+	context := fiber.Map{"statusText": "", "msg": ""}
+
+	// URLからIDを取得する (get the ID from the URL)
+	id := c.Params("id")
+
+	// 検索結果を入れる変数 (variable to hold the result)
+	var record model.Blog
+
+	// IDに一致するデータを検索する (find the record that matches the ID)
+	database.DBConn.First(&record, "id = ?", id)
+
+	// データがない場合は404を返す (return 404 if no data is found)
+	if record.Id == 0 {
+		context["msg"] = "データが存在しません。"
+		return c.Status(404).JSON(context)
+	}
+
+	// 成功レスポンスを返す (return the success response)
+	context["statusText"] = "ok"
+	context["msg"] = "データを取得しました。"
+	context["data"] = record
+	return c.Status(200).JSON(context)
+}
+
 // add a blog into database
 func BlogCreate(c fiber.Ctx) error {
 	// レスポンス用のデータを作成する(create the response data)
@@ -45,9 +71,9 @@ func BlogCreate(c fiber.Ctx) error {
 
 	// リクエストの本文を構造体に変換する(parse the request body into the struct)
 	if err := c.Bind().Body(&record); err != nil {
-		log.Println("Error in parsing request")
+		log.Println("リクエストの解析エラー (failed to parse request):")
 		context["statusText"] = ""
-		context["msg"] = "データの保存に失敗しました"
+		context["msg"] = "データの保存に失敗しました。"
 		return c.Status(400).JSON(context)
 	}
 
@@ -59,19 +85,19 @@ func BlogCreate(c fiber.Ctx) error {
 		context["msg"] = "データの保存に失敗しました"
 	}
 
-	context["msg"] = "データを正常に保存しました"
+	// 成功レスポンス返す(return the success response)
+	context["msg"] = "データを正常に保存しました。"
 	context["data"] = record
 
-	c.Status(201)
-	return c.JSON(context)
+	return c.Status(201).JSON(context)
 }
 
 // update a blog
 func BlogUpdate(c fiber.Ctx) error {
 	// レスポンス用のデータを作成する(create the response data)
 	context := fiber.Map{
-		"statusText": "ok",
-		"msg":        "update blog",
+		"statusText": "",
+		"msg":        "",
 	}
 	// URLからIDを取得する(get the ID from the URL)
 	// 例(example) :  http://localhost/8000/2
@@ -81,41 +107,62 @@ func BlogUpdate(c fiber.Ctx) error {
 	var record model.Blog
 
 	// IDに一致するデータを検索する(find the record that matches the ID)
-	database.DBConn.First(&record, id)
+	database.DBConn.First(&record, "id = ?", id)
 
-	// データがない場合は、ログが出力して終了する(if no data, log it and return)
+	// データがない場合は終了する(stop if no data is found)
 	if record.Id == 0 {
-		log.Println("データが存在しない")
-		context["statusText"] = "ID:" + id + "は存在しないです。"
-		context["msg"] = "データが存在しない。"
-		c.Status(400)
-		return c.JSON(context)
+		context["msg"] = "データが存在しません。"
+		return c.Status(404).JSON(context)
 	}
 
+	// リクエスト本文を構造体に反映する (apply the request body to the struct)
 	if err := c.Bind().Body(&record); err != nil {
-		log.Println("リクエストの解析エラー")
+		log.Println("リクエストの解析エラー (failed to parse request):", err)
+		context["msg"] = "リクエストが正しくありません。"
+		return c.Status(400).JSON(context)
 	}
 
-	result := database.DBConn.Save(record)
-
-	if result.Error != nil {
-		log.Println("データの更新中にエラーが発生しました。")
+	// 変更を保存する (save the changes)
+	if result := database.DBConn.Save(&record); result.Error != nil {
+		log.Println("更新エラー (failed to update):", result.Error)
+		context["msg"] = "データの更新に失敗しました。"
+		return c.Status(500).JSON(context)
 	}
 
-	context["msg"] = "データが更新しました。"
+	// 成功レスポンスを返す (return the success response)
+	context["statusText"] = "ok"
+	context["msg"] = "データを更新しました。"
 	context["data"] = record
-
-	c.Status(200)
-	return c.JSON(context)
+	return c.Status(200).JSON(context)
 }
 
 // delete a blog
 func BlogDelete(c fiber.Ctx) error {
-	// レスポンス用のデータを作成する(create the response data)
-	context := fiber.Map{
-		"statusText": "ok",
-		"msg":        "Delete Blog for the given ID",
+	// レスポンス用のデータを作成する (create the response data)
+	context := fiber.Map{"statusText": "", "msg": ""}
+
+	// URLからIDを取得する (get the ID from the URL)
+	id := c.Params("id")
+
+	// IDに一致するデータを検索する (find the record that matches the ID)
+	var record model.Blog
+	database.DBConn.First(&record, "id = ?", id)
+
+	// データがない場合は終了する (stop if no data is found)
+	if record.Id == 0 {
+		context["msg"] = "データが存在しません。"
+		return c.Status(404).JSON(context)
 	}
-	c.Status(200)
-	return c.JSON(context)
+
+	// データを削除する (delete the record)
+	if result := database.DBConn.Delete(&record); result.Error != nil {
+		log.Println("削除エラー (failed to delete):", result.Error)
+		context["msg"] = "問題が発生しました。"
+		return c.Status(500).JSON(context)
+	}
+
+	// 成功レスポンスを返す (return the success response)
+	context["statusText"] = "ok"
+	context["msg"] = "データを削除しました。"
+	return c.Status(200).JSON(context)
 }
